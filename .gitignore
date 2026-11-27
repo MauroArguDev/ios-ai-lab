@@ -1,0 +1,27 @@
+# macOS
+.DS_Store
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved
+
+# Xcode
+xcuserdata/
+DerivedData/
+*.xcuserstate
+*.xcscmblueprint
+
+# Editors
+.vscode/
+.idea/
+
+# Python (phase 1, week 14 onward)
+__pycache__/
+.venv/
+.ipynb_checkpoints/
+
+# Secrets: never commit API keys
+.env
+*.env
+Secrets.xcconfig

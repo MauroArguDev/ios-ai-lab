@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Plan Senior iOS (AI/ML)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#view">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="header-top">
+      <h1 class="site-title">Plan Senior iOS Engineer (AI/ML)</h1>
+      <button type="button" id="undo-btn" class="btn" data-action="undo" disabled>Deshacer</button>
+    </div>
+    <section id="dashboard" class="dashboard" aria-label="Resumen del progreso"></section>
+    <nav id="nav" class="nav" aria-label="Secciones"></nav>
+  </header>
+  <div id="banner" class="container"></div>
+  <div id="alerts" class="container alerts"></div>
+  <main id="view" class="container" tabindex="-1"></main>
+  <div id="toasts" class="toasts" aria-live="polite" role="status"></div>
+  <noscript><p class="container">Esta página necesita JavaScript.</p></noscript>
+  <script src="plan-data.js"></script>
+  <script src="engine.js"></script>
+  <script src="core.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

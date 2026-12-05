@@ -84,6 +84,104 @@ const PLAN = {
     { id: "p4-oss", phase: 4, weeks: "47 y 48", title: "Paquete open source en Swift", how: "Extraer algo reutilizable con tests, documentación y CI; publicarlo en Swift Package Index", refs: [{ label: "Swift Package Index: Add a package", url: "https://swiftpackageindex.com/add-a-package" }] },
     { id: "p4-talk", phase: 4, weeks: "49 y 50", title: "Charla técnica", how: "Preparar 20 minutos sobre ML on-device en iOS y darla en un meetup o en línea", refs: [{ label: "Swift.org: Community", url: "https://www.swift.org/community/" }] },
     { id: "p4-mlsd", phase: 4, weeks: "50 a 52", title: "ML system design", how: "3 simulacros de 60 minutos: recomendador on-device, búsqueda semántica en fotos y asistente híbrido", refs: [{ label: "Stanford CS329S: Machine Learning Systems Design", url: "https://stanford-cs329s.github.io/syllabus.html" }] }
+  ],
+
+  days: [
+    { date: "2026-12-05", week: "2", phase: 1, topic: "p1-cow", kind: "test", title: "Quiz 2 y TransactionLog", tasks: ["Quiz 2: preguntas 1 a 6 y 16, valor contra referencia y copy-on-write", "TransactionLog: Storage con Decimal, append mutating con isKnownUniquelyReferenced, count y total", "Commit week-02 con la implementación"], tests: [{ type: "quiz", label: "Quiz 2" }] },
+    { date: "2026-12-06", week: "2", phase: 1, topic: "p1-cow", kind: "sunday", title: "Guldr y tests de TransactionLog", tasks: ["Guldr (1 h): listar pantallas y flujos para Instruments", "Los 3 tests de TransactionLog", "Revisión con Claude y commit"] },
+
+    { date: "2026-12-07", week: "3", phase: 1, topic: "p1-arc", kind: "study", title: "ARC y ciclos hechos a propósito", tasks: ["Banco: pregunta 7", "Video ARC in Swift", "3 ciclos (closure, delegate, padre-hijo) con print en deinit", "Entrevistas: video de Big-O de NeetCode"] },
+    { date: "2026-12-08", week: "3", phase: 1, topic: "p1-arc", kind: "study", title: "Corregir los ciclos, weak contra unowned", tasks: ["Banco: pregunta 8", "Corregir los 3 ciclos", "[weak self] contra [self] y un caso donde unowned crashea", "Entrevistas: Contains Duplicate con su complejidad"] },
+    { date: "2026-12-09", week: "3", phase: 1, topic: "p1-arc", kind: "study", title: "Memory Graph Debugger", tasks: ["Banco: pregunta 9", "Video Detect and diagnose memory issues", "Encontrar los ciclos del lunes con el Memory Graph", "Entrevistas: Valid Anagram"] },
+    { date: "2026-12-10", week: "3", phase: 1, topic: "p1-arc", kind: "study", title: "Guldr en Instruments", tasks: ["Banco: pregunta 10", "Guldr en Instruments (Leaks y Allocations)", "Anotar cada fuga", "Entrevistas: llenar la pregunta 15 del banco"] },
+    { date: "2026-12-11", week: "3", phase: 1, topic: "p1-arc", kind: "study", title: "Corregir las fugas de Guldr", tasks: ["Banco: repaso de 7 y 8", "Corregir las fugas y verificar con el Memory Graph", "Nota por fuga: cuál, causa y corrección", "Entrevistas: borrador de la historia STAR 1"] },
+    { date: "2026-12-12", week: "3", phase: 1, topic: "p1-arc", kind: "test", title: "Quiz 3 y simulacro conductual", tasks: ["Quiz 3: preguntas 7 a 10 y ARC", "Simulacro conductual en inglés con la historia 1", "Anotar ambos en registro.md"], tests: [{ type: "quiz", label: "Quiz 3" }, { type: "simulacro", label: "Simulacro conductual" }] },
+    { date: "2026-12-13", week: "3", phase: 1, topic: "p1-arc", kind: "sunday", title: "Guldr y post 1 del blog", tasks: ["Guldr (1 h): fugas pendientes", "Publicar el post Mi plan para ser Senior iOS Engineer (AI/ML)"] },
+
+    { date: "2026-12-14", week: "4", phase: 1, topic: "p1-protocols", kind: "study", title: "Protocolos y associated types", tasks: ["Banco: pregunta 1", "Primera mitad de Embrace Swift generics", "Notas sobre protocolos y associated types", "Entrevistas: Two Sum"] },
+    { date: "2026-12-15", week: "4", phase: 1, topic: "p1-protocols", kind: "study", title: "some contra any", tasks: ["Banco: pregunta 2", "Resto del video", "Ejercicio de some contra any y el costo de los existentials", "Entrevistas: Group Anagrams"] },
+    { date: "2026-12-16", week: "4", phase: 1, topic: "p1-protocols", kind: "study", title: "Diseño de la capa de datos de Guldr", tasks: ["Banco: pregunta 14", "Video Protocol-Oriented Programming in Swift", "Nota de diseño del protocolo de datos de Guldr", "Entrevistas: borrador de la historia STAR 2"] },
+    { date: "2026-12-17", week: "4", phase: 1, topic: "p1-protocols", kind: "study", title: "Implementar el protocolo en Guldr", tasks: ["Banco: pregunta 3", "Implementar el protocolo y un fake en memoria", "Entrevistas: Top K Frequent Elements"] },
+    { date: "2026-12-18", week: "4", phase: 1, topic: "p1-protocols", kind: "study", title: "Tests con el fake", tasks: ["Banco: pregunta 4", "Tests con el fake y nota de decisiones", "Entrevistas: repetir sin ayuda los 3 problemas"] },
+    { date: "2026-12-19", week: "4", phase: 1, topic: "p1-protocols", kind: "test", title: "Quiz 4", tasks: ["Quiz 4: protocolos, genéricos y pregunta 14", "Repasar los errores"], tests: [{ type: "quiz", label: "Quiz 4" }] },
+    { date: "2026-12-20", week: "4", phase: 1, topic: "p1-protocols", kind: "sunday", title: "Guldr y repaso semanal", tasks: ["Guldr (1 h)", "Repaso semanal en registro.md"] },
+
+    { date: "2026-12-21", week: "5", phase: 1, topic: "p1-generics", kind: "study", title: "Design protocol interfaces", tasks: ["Banco: pregunta 5", "Video Design protocol interfaces in Swift", "Primary associated types", "Entrevistas: Encode and Decode Strings"] },
+    { date: "2026-12-22", week: "5", phase: 1, topic: "p1-generics", kind: "study", title: "Type erasure y result builders", tasks: ["Banco: pregunta 6", "Type erasure a mano (un AnyX)", "Video de result builders", "Entrevistas: Product of Array Except Self"] },
+    { date: "2026-12-23", week: "5", phase: 1, topic: "p1-generics", kind: "study", title: "Cliente de red genérico", tasks: ["Banco: preguntas 7 y 8", "Protocolo Endpoint y send genérico con async/await", "Entrevistas: repetir Product of Array Except Self"] },
+    { date: "2026-12-24", week: "5", phase: 1, topic: "p1-generics", kind: "minimum", title: "Mínimo de Nochebuena", tasks: ["Preguntas 9 y 10 en voz alta (30 min)"] },
+    { date: "2026-12-26", week: "5", phase: 1, topic: "p1-generics", kind: "test", title: "Examen A", tasks: ["20 preguntas: banco 1 a 10 y semanas 2 a 5", "30 minutos de código", "Anotar la nota y los errores"], tests: [{ type: "exam", label: "Examen A" }] },
+    { date: "2026-12-27", week: "5", phase: 1, topic: "p1-generics", kind: "sunday", title: "Tests del cliente de red y revisión mensual", tasks: ["Tests del cliente de red con URLProtocol", "Revisión mensual del plan con el resultado del Examen A"] },
+
+    { date: "2026-12-28", week: "Ligera", phase: 1, topic: "p1-collections", kind: "study", title: "Colecciones", tasks: ["Banco: preguntas que fallaste en el Examen A", "Capítulo Collection Types y la complejidad de cada operación", "Entrevistas: Valid Sudoku"] },
+    { date: "2026-12-29", week: "Ligera", phase: 1, topic: "p1-collections", kind: "study", title: "Errores y Codable con Decimal", tasks: ["Banco: repaso de errores del examen", "throws, typed throws y Result; Codable con Decimal", "Entrevistas: Longest Consecutive Sequence"] },
+    { date: "2026-12-30", week: "Ligera", phase: 1, topic: "p1-collections", kind: "study", title: "EF SET e historia STAR 3", tasks: ["EF SET (unos 50 minutos)", "Borrador de la historia STAR 3"] },
+    { date: "2026-12-31", week: "Ligera", phase: 1, topic: "p1-collections", kind: "minimum", title: "Mínimo de fin de año", tasks: ["30 minutos de banco o descanso"] },
+    { date: "2027-01-02", week: "Ligera", phase: 1, topic: "p1-collections", kind: "test", title: "Quiz ligero", tasks: ["Quiz: colecciones, errores y Codable"], tests: [{ type: "quiz", label: "Quiz ligero" }] },
+    { date: "2027-01-03", week: "Ligera", phase: 1, topic: "p1-collections", kind: "sunday", title: "Guldr y post 2 del blog", tasks: ["Guldr (1 h)", "Publicar el post 2"] }
+  ],
+
+  weekTemplate: [
+    { kind: "study", step: "referencia, parte 1", tasks: ["Banco: 15 min en voz alta", "Primera mitad de la referencia y notas", "Entrevistas: 30 min (NeetCode o STAR)"] },
+    { kind: "study", step: "referencia, parte 2", tasks: ["Banco: 15 min en voz alta", "Terminar la referencia y empezar la práctica", "Entrevistas: 30 min (NeetCode o STAR)"] },
+    { kind: "study", step: "práctica", tasks: ["Banco: 15 min en voz alta", "Avanzar la práctica: {deliverable}", "Entrevistas: 30 min (NeetCode o STAR)"] },
+    { kind: "study", step: "práctica y tests", tasks: ["Banco: 15 min en voz alta", "Tests de la práctica", "Entrevistas: 30 min (NeetCode o STAR)"] },
+    { kind: "study", step: "entrega", tasks: ["Banco: 15 min en voz alta", "Terminar y hacer commit: {deliverable}", "Nota de la semana en notes.md", "Entrevistas: 30 min (NeetCode o STAR)"] },
+    { kind: "test", step: "pruebas del sábado", tasks: ["Hacer la prueba y anotar la nota", "Repasar los errores"] },
+    { kind: "sunday", step: "Guldr y repaso semanal", tasks: ["Guldr: 1 h", "Repaso semanal en registro.md (o post del blog cada dos semanas)", "Armar los días de la semana siguiente"] }
+  ],
+
+  weeks: [
+    { week: "6", phase: 1, start: "2027-01-04", topic: "p1-conc1", deliverable: "carga en paralelo con TaskGroup y test de cancelación", tests: [{ type: "quiz", label: "Quiz" }, { type: "simulacro", label: "Simulacro de Swift" }] },
+    { week: "7", phase: 1, start: "2027-01-11", topic: "p1-conc2", deliverable: "caché actor con el bug de reentrancy corregido", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "8", phase: 1, start: "2027-01-18", topic: "p1-conc3", deliverable: "un módulo de Guldr en modo Swift 6, con nota de errores", tests: [{ type: "quiz", label: "Quiz" }, { type: "simulacro", label: "Simulacro mixto" }] },
+    { week: "9", phase: 1, start: "2027-01-25", topic: "p1-swiftui", deliverable: "perfil de la vista más lenta de Guldr", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "10", phase: 1, start: "2027-02-01", topic: "p1-testing", deliverable: "tests parametrizados de un ViewModel", tests: [{ type: "exam", label: "Examen B" }] },
+    { week: "11", phase: 1, start: "2027-02-08", topic: "p1-perf", deliverable: "un hang de Guldr corregido, con el antes y el después", tests: [{ type: "quiz", label: "Quiz" }, { type: "simulacro", label: "Simulacro de Swift" }] },
+    { week: "12", phase: 1, start: "2027-02-15", topic: "p1-security", deliverable: "wrapper de Keychain testeable", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "13", phase: 1, start: "2027-02-22", topic: "p1-review", deliverable: "historia 8, 30 problemas de NeetCode y EF SET", tests: [{ type: "simulacro", label: "Simulacro de Swift (prueba de paso)" }, { type: "simulacro", label: "Simulacro conductual (prueba de paso)" }, { type: "gate", label: "Prueba de paso de la Fase 1", phase: 1 }] },
+
+    { week: "14", phase: 2, start: "2027-03-01", topic: "p2-mlbasics", deliverable: "ejercicios del Crash Course y explicación grabada de las métricas", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "15", phase: 2, start: "2027-03-08", topic: "p2-gradient", deliverable: "un paso de gradient descent resuelto a mano", tests: [{ type: "quiz", label: "Quiz" }, { type: "simulacro", label: "Simulacro técnico" }] },
+    { week: "16", phase: 2, start: "2027-03-15", topic: "p2-python", deliverable: "notebook con el CSV de prueba limpio", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "17", phase: 2, start: "2027-03-22", topic: "p2-createml", deliverable: "clasificador con precision y recall medidos", tests: [{ type: "quiz", label: "Quiz" }, { type: "simulacro", label: "Simulacro técnico" }] },
+    { week: "18", phase: 2, start: "2027-03-29", topic: "p2-coreml", deliverable: "feature 1 publicada en Guldr", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "19", phase: 2, start: "2027-04-05", topic: "p2-vision", deliverable: "escáner que extrae monto, fecha y comercio", tests: [{ type: "quiz", label: "Quiz" }, { type: "simulacro", label: "Simulacro técnico" }] },
+    { week: "20", phase: 2, start: "2027-04-12", topic: "p2-fm", deliverable: "feature 2 publicada y primeras postulaciones", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "21", phase: 2, start: "2027-04-19", topic: "p2-coreai", deliverable: "comparación de tamaño y latencia de un modelo convertido", tests: [{ type: "quiz", label: "Quiz" }, { type: "simulacro", label: "Simulacro técnico" }] },
+    { week: "22", phase: 2, start: "2027-04-26", topic: "p2-sd1", deliverable: "diseño grabado de una app bancaria offline-first", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "23", phase: 2, start: "2027-05-03", topic: "p2-sd2", deliverable: "diseño grabado de un feed y un chat", tests: [{ type: "quiz", label: "Quiz" }, { type: "simulacro", label: "Simulacro de system design", passMark: 7 }] },
+    { week: "24", phase: 2, start: "2027-05-10", topic: "p2-mlsd", deliverable: "diseño del escáner para 10 millones de usuarios", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "25", phase: 2, start: "2027-05-17", topic: "p2-portfolio", deliverable: "CV actualizado y un post por feature", tests: [{ type: "quiz", label: "Quiz" }, { type: "simulacro", label: "Simulacro de system design", passMark: 7 }] },
+    { week: "26", phase: 2, start: "2027-05-24", topic: "p2-review", deliverable: "3 entrevistas reales, 70 problemas de NeetCode y EF SET", tests: [{ type: "simulacro", label: "Simulacro de system design (prueba de paso)", passMark: 7 }, { type: "gate", label: "Prueba de paso de la Fase 2", phase: 2 }] },
+
+    { week: "27", phase: 3, start: "2027-05-31", topic: "p3-llm", deliverable: "explicación grabada de 3 minutos en inglés", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "28", phase: 3, start: "2027-06-07", topic: "p3-api", deliverable: "script que mide tokens y latencia", tests: [{ type: "quiz", label: "Quiz" }, { type: "simulacro", label: "Simulacro" }] },
+    { week: "29", phase: 3, start: "2027-06-14", topic: "p3-fastapi", deliverable: "proxy desplegado", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "30", phase: 3, start: "2027-06-21", topic: "p3-streaming", deliverable: "respuesta token a token en Guldr", tests: [{ type: "quiz", label: "Quiz" }, { type: "simulacro", label: "Simulacro" }] },
+    { week: "31", phase: 3, start: "2027-06-28", topic: "p3-tools", deliverable: "asistente con 2 herramientas", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "32", phase: 3, start: "2027-07-05", topic: "p3-rag", deliverable: "preguntas sobre el historial con recuperación", tests: [{ type: "quiz", label: "Quiz" }, { type: "simulacro", label: "Simulacro" }] },
+    { week: "33", phase: 3, start: "2027-07-12", topic: "p3-evals", deliverable: "50 casos corriendo en GitHub Actions", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "34", phase: 3, start: "2027-07-19", topic: "p3-prod", deliverable: "filtro de datos personales, caché y log de costos", tests: [{ type: "quiz", label: "Quiz" }, { type: "simulacro", label: "Simulacro" }] },
+    { week: "35", phase: 3, start: "2027-07-26", topic: "p3-aidev", deliverable: "servidor MCP y post sobre tu flujo", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "36", phase: 3, start: "2027-08-02", topic: "p3-hybrid", deliverable: "diseño on-device más servidor, grabado", tests: [{ type: "quiz", label: "Quiz" }, { type: "simulacro", label: "Simulacro" }] },
+    { week: "37", phase: 3, start: "2027-08-09", topic: "p3-interviews", deliverable: "simulacros por empresa", tests: [{ type: "simulacro", label: "Simulacro" }] },
+    { week: "38", phase: 3, start: "2027-08-16", topic: "p3-interviews", deliverable: "110 problemas de NeetCode", tests: [{ type: "simulacro", label: "Simulacro" }] },
+    { week: "39", phase: 3, start: "2027-08-23", topic: "p3-interviews", deliverable: "oferta o 3 procesos en etapa final", tests: [{ type: "gate", label: "Prueba de paso de la Fase 3", phase: 3 }] },
+
+    { week: "40", phase: 4, start: "2027-08-30", topic: "p4-backprop", deliverable: "micrograd escrito por ti", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "41", phase: 4, start: "2027-09-06", topic: "p4-pytorch", deliverable: "makemore partes 1 y 2", tests: [{ type: "quiz", label: "Quiz" }, { type: "simulacro", label: "Simulacro" }] },
+    { week: "42", phase: 4, start: "2027-09-13", topic: "p4-transformer", deliverable: "GPT pequeño y explicación de la atención", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "43", phase: 4, start: "2027-09-20", topic: "p4-mlx", deliverable: "LLM corriendo en una app con mlx-swift", tests: [{ type: "quiz", label: "Quiz" }, { type: "simulacro", label: "Simulacro" }] },
+    { week: "44", phase: 4, start: "2027-09-27", topic: "p4-quant", deliverable: "comparación de 8 y 4 bits", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "45", phase: 4, start: "2027-10-04", topic: "p4-lora", deliverable: "modelo afinado comparado con Create ML", tests: [{ type: "quiz", label: "Quiz" }, { type: "simulacro", label: "Simulacro" }] },
+    { week: "46", phase: 4, start: "2027-10-11", topic: "p4-deploy", deliverable: "evaluación del modelo en el iPhone", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "47", phase: 4, start: "2027-10-18", topic: "p4-oss", deliverable: "paquete con tests y CI", tests: [{ type: "quiz", label: "Quiz" }, { type: "simulacro", label: "Simulacro" }] },
+    { week: "48", phase: 4, start: "2027-10-25", topic: "p4-oss", deliverable: "paquete publicado en Swift Package Index, con post", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "49", phase: 4, start: "2027-11-01", topic: "p4-talk", deliverable: "diapositivas y ensayo grabado", tests: [{ type: "quiz", label: "Quiz" }] },
+    { week: "50", phase: 4, start: "2027-11-08", topic: "p4-talk", deliverable: "charla dada", tests: [{ type: "simulacro", label: "Simulacro de ML system design 1" }] },
+    { week: "51", phase: 4, start: "2027-11-15", topic: "p4-mlsd", deliverable: "diseño de búsqueda semántica en fotos", tests: [{ type: "simulacro", label: "Simulacro de ML system design 2" }] },
+    { week: "52", phase: 4, start: "2027-11-22", topic: "p4-mlsd", deliverable: "revisión del año en registro.md", tests: [{ type: "simulacro", label: "Simulacro de ML system design 3" }, { type: "gate", label: "Prueba de paso de la Fase 4", phase: 4 }] }
   ]
 };
 

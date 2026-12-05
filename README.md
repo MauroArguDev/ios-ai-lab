@@ -26,6 +26,7 @@ Progress is measured with weekly quizzes and mock interviews. Scores are logged 
 | [`registro.md`](registro.md) | Log of quiz, exam and mock interview scores |
 | [`templates/`](templates) | Templates for each new week |
 | [`docs/`](docs) | How this repo is organized and formatted |
+| [`docs/tracker/`](docs/tracker) | Progress tracker for the plan: open `index.html` in a browser. Progress is saved only in that browser |
 
 ## Running the exercises
 

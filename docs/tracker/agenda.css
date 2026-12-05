@@ -1,0 +1,30 @@
+.legend { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.week-head, .week-row { display: grid; grid-template-columns: 78px 1fr; gap: 0.5rem; }
+.week-head > div, .week-cells { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.week-head { color: var(--muted); font-size: 0.78rem; text-align: center; margin: 0.75rem 0 0.25rem; }
+.week-row { margin-bottom: 4px; align-items: stretch; }
+.week-label { display: flex; flex-direction: column; font-size: 0.78rem; color: var(--muted); justify-content: center; }
+.week-label strong { color: var(--text); }
+.cell { position: relative; display: flex; flex-direction: column; gap: 0.1rem; min-height: 78px; padding: 0.35rem 0.4rem; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; font-size: 0.74rem; overflow: hidden; }
+.cell-empty { background: transparent; border-style: dashed; opacity: 0.4; }
+.cell-top { display: flex; justify-content: space-between; font-weight: 700; }
+.cell-day { font-size: 0.9rem; }
+.cell-status { font-weight: 600; font-size: 0.7rem; }
+.cell-title { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
+.cell-shift { margin-left: auto; margin-right: 0.3rem; font-size: 0.68rem; font-weight: 700; color: var(--minimum); }
+a.cell:hover { border-color: var(--accent); }
+.cell.st-done { background: var(--done-bg); } .cell.st-done .cell-status { color: var(--done); }
+.cell.st-minimum { background: var(--minimum-bg); } .cell.st-minimum .cell-status { color: var(--minimum); }
+.cell.st-missed { background: var(--missed-bg); } .cell.st-missed .cell-status { color: var(--missed); }
+.cell.st-blocked { background: var(--blocked-bg); } .cell.st-blocked .cell-status { color: var(--blocked); }
+.cell.st-unlogged { border: 2px solid var(--unlogged); } .cell.st-unlogged .cell-status { color: var(--unlogged); }
+.cell.is-today { outline: 3px solid var(--accent); outline-offset: 1px; }
+
+@media (max-width: 720px) {
+  .week-head, .week-row { grid-template-columns: 44px 1fr; }
+  .week-label span { display: none; }
+  .cell { min-height: 52px; padding: 0.25rem; align-items: center; }
+  .cell-status, .cell-title { display: none; }
+  .cell-top { flex-direction: column; align-items: center; gap: 0; }
+  .cell-shift { margin: 0; }
+}

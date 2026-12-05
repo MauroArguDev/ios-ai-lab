@@ -41,6 +41,12 @@ Or open `Package.swift` in Xcode and press `Cmd + U`.
 
 The package uses Swift 6 language mode, so strict concurrency checking is on for every exercise.
 
+The tracker's schedule engine has its own tests (Node 18 or later):
+
+```bash
+node --test docs/tracker/tests/engine.test.js
+```
+
 ## Progress
 
 - [x] Week 1: baseline mock interview

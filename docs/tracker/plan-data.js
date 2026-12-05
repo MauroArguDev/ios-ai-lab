@@ -182,7 +182,39 @@ const PLAN = {
     { week: "50", phase: 4, start: "2027-11-08", topic: "p4-talk", deliverable: "charla dada", tests: [{ type: "simulacro", label: "Simulacro de ML system design 1" }] },
     { week: "51", phase: 4, start: "2027-11-15", topic: "p4-mlsd", deliverable: "diseño de búsqueda semántica en fotos", tests: [{ type: "simulacro", label: "Simulacro de ML system design 2" }] },
     { week: "52", phase: 4, start: "2027-11-22", topic: "p4-mlsd", deliverable: "revisión del año en registro.md", tests: [{ type: "simulacro", label: "Simulacro de ML system design 3" }, { type: "gate", label: "Prueba de paso de la Fase 4", phase: 4 }] }
-  ]
+  ],
+
+  neetcode: {
+    categories: [
+      { name: "Arrays & Hashing", total: 9 }, { name: "Two Pointers", total: 5 }, { name: "Sliding Window", total: 6 },
+      { name: "Stack", total: 7 }, { name: "Binary Search", total: 7 }, { name: "Linked List", total: 11 },
+      { name: "Trees", total: 15 }, { name: "Heap / Priority Queue", total: 7 }, { name: "Backtracking", total: 9 },
+      { name: "Tries", total: 3 }, { name: "Graphs", total: 13 }, { name: "Advanced Graphs", total: 6 },
+      { name: "1-D Dynamic Programming", total: 12 }, { name: "2-D Dynamic Programming", total: 11 },
+      { name: "Greedy", total: 8 }, { name: "Intervals", total: 6 }, { name: "Math & Geometry", total: 8 },
+      { name: "Bit Manipulation", total: 7 }
+    ],
+    milestones: [
+      { count: 30, date: "2027-02-28" },
+      { count: 70, date: "2027-05-30" },
+      { count: 110, date: "2027-08-29" }
+    ]
+  },
+
+  star: [
+    { id: "star-1", title: "Migración de UIKit a SwiftUI (más de 75 pantallas)", due: "2026-12-11" },
+    { id: "star-2", title: "Crash-free rate de 87% a 99%", due: "2026-12-16" },
+    { id: "star-3", title: "Cambio de SwiftyRSA al framework Security", due: "2026-12-30" },
+    { id: "star-4", title: "Migración de CocoaPods a SPM", due: "2027-01-13" },
+    { id: "star-5", title: "Reconocimiento facial con Vision", due: "2027-01-27" },
+    { id: "star-6", title: "Liderar el frontend de un producto completo", due: "2027-02-10" },
+    { id: "star-7", title: "Un desacuerdo técnico", due: "2027-02-17" },
+    { id: "star-8", title: "Un error propio", due: "2027-02-22" }
+  ],
+
+  efset: ["2026-12-30", "2027-02-28", "2027-05-30"],
+
+  baseline: { date: "2026-11-19", score: 3.4, label: "Simulacro base" }
 };
 
 if (typeof module !== "undefined") module.exports = PLAN;

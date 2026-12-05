@@ -1,0 +1,14 @@
+.cap::first-letter { text-transform: uppercase; }
+.day-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.card-foot { margin-top: 1rem; }
+.topic-block { background: var(--surface-2); border-radius: var(--radius); padding: 0.6rem 0.9rem; margin: 0.75rem 0; }
+.topic-block h3 { margin-top: 0; }
+.tasks { list-style: none; padding: 0; margin: 0.4rem 0; display: grid; gap: 0.4rem; }
+.log-panel { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem; margin-top: 1rem; background: var(--surface-2); }
+.log-panel h3 { margin-top: 0; }
+.log-fields { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; margin-bottom: 0.75rem; }
+.option { display: flex; flex-direction: row; gap: 0.6rem; padding: 0.4rem 0; color: var(--text); font-size: 0.95rem; }
+.option input { margin-top: 0.3rem; }
+.test-form { border-top: 1px solid var(--border); margin-top: 1rem; padding-top: 0.5rem; display: grid; gap: 0.5rem; }
+.rubric { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.6rem; }
+.rubric input { width: 100%; }

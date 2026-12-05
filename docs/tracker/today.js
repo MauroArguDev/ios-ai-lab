@@ -1,0 +1,388 @@
+(() => {
+  "use strict";
+
+  const {
+    esc, uid, nowISO, plural, round1, isISODate, fmtShort, fmtLong, linkHtml, chip, statusChip,
+    TOPICS_BY_ID, isFailedTest, hasTestRepeat, userBlocks, context, update, render, toast, setDraft,
+    repeatSession, registerView, registerActions
+  } = Tracker;
+
+  const KIND_LABEL = { study: "Estudio", test: "Prueba", sunday: "Domingo", minimum: "Mínimo" };
+  const ui = { pending: null };
+
+  const gateOf = phaseId => PLAN.phases.find(p => p.id === phaseId).gate;
+
+  function repeatAnchorAfterTest(ctx, entry) {
+    const { slots } = ctx.schedule;
+    const next = slots.slice(slots.indexOf(entry.slot) + 1).find(s => s.session);
+    return next?.session.kind === "sunday" ? next.session.id : entry.slot.session.id;
+  }
+
+  function sessionBadges(session, slot) {
+    const badges = [chip(`Semana ${session.week}`), chip(`Fase ${session.phase}`), chip(KIND_LABEL[session.kind], "accent")];
+    if (session.repeatOf) badges.push(chip("Repaso", "warn"));
+    if (session.baseDate && slot.date !== session.baseDate) {
+      const shift = Engine.diffDays(slot.date, session.baseDate);
+      badges.push(chip(`${shift > 0 ? "+" : ""}${plural(shift, "día", "días")}`, shift > 0 ? "warn" : "good"));
+    }
+    return badges.join(" ");
+  }
+
+  function topicBlock(topic) {
+    if (!topic) return "";
+    const refs = topic.refs.map(r => `<li>${linkHtml(r.url, r.label)}</li>`).join("");
+    return `
+      <div class="topic-block">
+        <h3>Tema: ${esc(topic.title)}</h3>
+        <p class="muted">${esc(topic.how)}</p>
+        <ul class="refs">${refs}</ul>
+      </div>`;
+  }
+
+  function taskList(slot, checks, editable) {
+    const items = slot.session.tasks.map((task, i) => `
+      <li><label class="check">
+        <input type="checkbox" data-action="draft-check" data-draft-check="${i}" data-date="${slot.date}" ${checks[i] ? "checked" : ""} ${editable ? "" : "disabled"}>
+        <span>${esc(task)}</span>
+      </label></li>`).join("");
+    return `<ul class="tasks">${items}</ul>`;
+  }
+
+  function dayNav(date) {
+    return `
+      <div class="day-nav">
+        <a class="btn" href="#hoy/${Engine.addDays(date, -1)}">‹ Anterior</a>
+        <a class="btn" href="#hoy">Hoy</a>
+        <a class="btn" href="#hoy/${Engine.addDays(date, 1)}">Siguiente ›</a>
+      </div>`;
+  }
+
+  function logPanel(slot) {
+    return `
+      <section class="log-panel" aria-label="Registrar el día">
+        <h3>Registrar el día</h3>
+        <div class="log-fields">
+          <label>Horas <input type="number" name="hours" min="0" max="12" step="0.25" value="2"></label>
+          <label class="check"><input type="checkbox" name="repeat"> <span>No lo entendí: repetir mañana</span></label>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" data-action="log-done" data-date="${slot.date}">Completada</button>
+          <button type="button" class="btn" data-action="log-pending" data-status="minimum" data-date="${slot.date}">Solo hice el mínimo (30 min)</button>
+          <button type="button" class="btn" data-action="log-pending" data-status="missed" data-date="${slot.date}">No pude</button>
+        </div>
+        <p class="hint">Es una sesión de 2 horas por día. El tiempo perdido no se recupera con dobles bloques: el plan se corre.</p>
+      </section>`;
+  }
+
+  function confirmPanel(slot, status) {
+    const title = esc(slot.session.title);
+    const heading = status === "minimum" ? "Solo hiciste el mínimo (30 min)" : "No pudiste hacer la sesión";
+    return `
+      <section class="log-panel" aria-label="Confirmar registro">
+        <h3>${heading}</h3>
+        <fieldset class="options">
+          <legend>¿Qué hacemos con «${title}»?</legend>
+          <label class="option"><input type="radio" name="mode" value="shift" checked>
+            <span><strong>Correr el plan un día</strong><br>
+            <span class="muted">La sesión pasa al siguiente día disponible y todo lo que sigue se corre un día; la fecha de fin de la fase se mueve.</span></span></label>
+          <label class="option"><input type="radio" name="mode" value="skip">
+            <span><strong>Saltar esta sesión (recortar alcance)</strong><br>
+            <span class="muted">La sesión se elimina del plan y las fechas no se mueven, pero ese contenido queda sin ver.</span></span></label>
+        </fieldset>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" data-action="log-confirm" data-status="${status}" data-date="${slot.date}">Confirmar</button>
+          <button type="button" class="btn" data-action="log-cancel">Cancelar</button>
+        </div>
+      </section>`;
+  }
+
+  function loggedSummary(ctx, slot) {
+    const { entry } = slot;
+    const planned = ctx.sessionsById.get(entry.sessionId);
+    const skipped = ctx.state.events.some(e => e.type === "skip" && e.date === slot.date);
+    const hours = Engine.hoursOf(entry);
+    let outcome = "";
+    if (entry.status !== "done" && planned) {
+      outcome = skipped
+        ? `La sesión «${esc(planned.title)}» se saltó y salió del plan.`
+        : `La sesión «${esc(planned.title)}» se corrió a un día posterior.`;
+    }
+    return `
+      <section class="log-panel logged" aria-label="Registro del día">
+        <h3>${statusChip(entry.status)} ${round1(hours)} h</h3>
+        ${outcome ? `<p>${outcome}</p>` : ""}
+        ${entry.note ? `<p class="note-text">${esc(entry.note)}</p>` : ""}
+        <button type="button" class="btn" data-action="undo-day" data-date="${slot.date}">Deshacer registro</button>
+      </section>`;
+  }
+
+  function testCard(ctx, slot, index) {
+    const test = slot.session.tests[index];
+    const key = `${slot.session.id}#${index}`;
+    const entry = ctx.tests.find(t => t.key === key);
+    const result = ctx.state.testResults[key];
+    const type = PLAN.testTypes[test.type];
+    const outcome = entry?.outcome;
+    const editable = slot.date <= ctx.today;
+    const markText = type.scale === "checklist" ? "todos los criterios" : `mínimo ${Engine.passMarkOf(PLAN, test)}`;
+
+    const verdict = outcome
+      ? chip(outcome.passed ? "Aprobada" : "Reprobada", outcome.passed ? "good" : "bad")
+      : chip("Pendiente");
+    const scoreText = outcome?.score != null ? ` · ${outcome.score} (${markText})` : ` · ${markText}`;
+
+    return `
+      <form class="test-form" data-action="save-test" data-key="${esc(key)}" data-slot="${slot.date}" data-index="${index}">
+        <h3>${esc(test.label)} ${verdict}</h3>
+        <p class="muted">${esc(type.label)}${scoreText}</p>
+        ${testFields(test, type, result)}
+        <label>Nota <input type="text" name="note" maxlength="300" value="${esc(result?.note ?? "")}" ${editable ? "" : "disabled"}></label>
+        <div class="actions">
+          ${editable ? `<button type="submit" class="btn btn-primary">Guardar resultado</button>` : ""}
+          ${result ? `<button type="button" class="btn" data-action="clear-test" data-key="${esc(key)}">Borrar resultado</button>` : ""}
+        </div>
+        ${testConsequences(ctx, slot, entry, key)}
+      </form>`;
+  }
+
+  function testFields(test, type, result) {
+    if (type.scale === "checklist") {
+      return `<fieldset><legend>Criterios de la prueba de paso</legend>${gateOf(test.phase).map((text, i) => `
+        <label class="check"><input type="checkbox" name="check${i}" ${result?.checks?.[i] ? "checked" : ""}> <span>${esc(text)}</span></label>`).join("")}</fieldset>`;
+    }
+    if (type.scale === "rubric") {
+      const avg = result?.rubric ? round1(result.rubric.reduce((a, b) => a + b, 0) / result.rubric.length) : "—";
+      return `
+        <fieldset data-rubric><legend>Rúbrica (1 a 10)</legend>
+          <div class="rubric">${PLAN.rubric.map((name, i) => `
+            <label>${esc(name)} <input type="number" data-action="rubric" name="rubric${i}" min="1" max="10" step="0.5" required value="${result?.rubric?.[i] ?? ""}"></label>`).join("")}</div>
+          <p>Promedio: <strong data-rubric-avg>${avg}</strong> (mínimo ${Engine.passMarkOf(PLAN, test)})</p>
+        </fieldset>`;
+    }
+    return `<label>Nota (0 a 10) <input type="number" name="score" min="0" max="10" step="0.5" required value="${result?.score ?? ""}"></label>`;
+  }
+
+  function testConsequences(ctx, slot, entry, key) {
+    const phase = ctx.schedule.metrics.phases.find(p => p.id === slot.session.phase);
+    const failed = entry && isFailedTest(entry);
+    const lines = [];
+    if (failed && !hasTestRepeat(ctx, key)) {
+      lines.push(`<p class="text-warn">No pasaste. Puedes repetir el tema el lunes.</p>
+        <button type="button" class="btn" data-action="repeat-after-test" data-key="${esc(key)}">Repetir el tema el lunes</button>`);
+    }
+    if (failed && hasTestRepeat(ctx, key)) lines.push(`<p class="muted">El repaso del tema ya está en el plan.</p>`);
+    if ((failed && entry.test.type === "exam") || phase.slipDays > 0) {
+      lines.push(phase.slipDays > 0
+        ? `<p class="text-warn">La Fase ${phase.id} termina el ${fmtShort(phase.projectedEnd)} en vez del ${fmtShort(phase.end)}.</p>`
+        : `<p class="text-warn">Reprobar un examen mueve la fecha: si repites el tema, la Fase ${phase.id} termina después del ${fmtShort(phase.end)}.</p>`);
+    }
+    return lines.join("");
+  }
+
+  function sessionCard(ctx, slot) {
+    const { session, entry } = slot;
+    const open = !entry && slot.date <= ctx.today;
+    const source = entry ?? ctx.state.drafts[slot.date];
+    const pending = ui.pending?.date === slot.date ? ui.pending : null;
+    const note = entry ? entry.note : source?.note;
+
+    const noteBlock = open
+      ? `<label class="block">Nota del día <textarea rows="3" data-action="draft-note" data-draft-note data-date="${slot.date}" placeholder="Qué aprendiste, dudas, enlaces…">${esc(note ?? "")}</textarea></label>`
+      : "";
+    const tests = (session.tests ?? []).map((_, i) => testCard(ctx, slot, i)).join("");
+    const preview = slot.date > ctx.today
+      ? `<p class="hint">Vista previa: los días futuros no se pueden registrar.</p>` : "";
+    let actions = "";
+    if (entry) actions = loggedSummary(ctx, slot);
+    else if (open) actions = pending ? confirmPanel(slot, pending.status) : logPanel(slot);
+
+    return `
+      <article class="card session-card" data-date="${slot.date}">
+        <header class="card-head">
+          <div class="badges">${statusChip(slot.status)} ${sessionBadges(session, slot)}</div>
+          <h2>${esc(session.title)}</h2>
+        </header>
+        ${topicBlock(TOPICS_BY_ID.get(session.topic))}
+        <h3>Tareas</h3>
+        ${taskList(slot, source?.checks ?? {}, open)}
+        ${noteBlock}
+        ${tests}
+        ${preview}
+        ${actions}
+        <div class="actions card-foot">
+          <button type="button" class="btn" data-action="repeat-session" data-id="${esc(session.id)}">Repetir mañana</button>
+        </div>
+      </article>`;
+  }
+
+  function blockedCard(ctx, slot) {
+    const blocks = userBlocks(ctx).filter(b => b.from <= slot.date && slot.date <= b.to);
+    const buttons = blocks.map(b => `
+      <button type="button" class="btn" data-action="remove-block" data-id="${esc(b.id)}">Quitar bloqueo (${fmtShort(b.from)} a ${fmtShort(b.to)})</button>`).join("");
+    return `
+      <article class="card">
+        <div class="badges">${statusChip("blocked")}</div>
+        <h2>${esc(slot.blockReason)}</h2>
+        <p class="muted">${blocks.length ? "Día bloqueado por ti. El plan se corre." : "Día de descanso del plan. No se puede quitar."}</p>
+        ${buttons ? `<div class="actions">${buttons}</div>` : ""}
+      </article>`;
+  }
+
+  function emptyDay(date) {
+    const text = date < PLAN.startDate ? "El plan todavía no empieza." : "No hay sesión asignada a este día.";
+    return `<article class="card"><h2>Sin sesión</h2><p class="muted">${text}</p></article>`;
+  }
+
+  function loggedWithoutSession(ctx, slot) {
+    return `
+      <article class="card">
+        <div class="badges">${statusChip(slot.status)}</div>
+        <h2>${slot.status === "minimum" ? "Día de mínimo" : "Día perdido"}</h2>
+        ${loggedSummary(ctx, slot)}
+      </article>`;
+  }
+
+  function tomorrowCard(ctx, date) {
+    const next = ctx.slotByDate.get(Engine.addDays(date, 1));
+    if (!next) return "";
+    let body = `<p class="muted">Sin sesión.</p>`;
+    if (next.status === "blocked") body = `<p>${statusChip("blocked")} ${esc(next.blockReason)}</p>`;
+    else if (next.session) {
+      body = `<p><a href="#hoy/${next.date}"><strong>${esc(next.session.title)}</strong></a></p>
+        <div class="badges">${sessionBadges(next.session, next)}</div>`;
+    }
+    return `<section class="card card-quiet"><h2>Mañana · ${esc(fmtShort(next.date))}</h2>${body}</section>`;
+  }
+
+  function renderToday(ctx, arg) {
+    const date = isISODate(arg) ? arg : ctx.today;
+    const slot = ctx.slotByDate.get(date);
+    let body = emptyDay(date);
+    if (slot?.status === "blocked") body = blockedCard(ctx, slot);
+    else if (slot?.session) body = sessionCard(ctx, slot);
+    else if (slot?.entry) body = loggedWithoutSession(ctx, slot);
+    return `
+      <div class="view-head">
+        <h1 class="cap">${esc(fmtLong(date))}</h1>
+        ${dayNav(date)}
+      </div>
+      ${body}
+      ${tomorrowCard(ctx, date)}`;
+  }
+
+  function logDay(date, status, { hours, note, repeat, mode }) {
+    const slot = context().slotByDate.get(date);
+    const { session } = slot;
+    const done = status === "done";
+    update(s => {
+      const entry = { status, at: nowISO() };
+      if (session) entry.sessionId = session.id;
+      if (done) entry.hours = hours;
+      if (status === "minimum") entry.hours = 0.5;
+      if (note) entry.note = note;
+      const checks = s.drafts[date]?.checks;
+      if (checks && Object.keys(checks).length) entry.checks = checks;
+      s.log[date] = entry;
+      delete s.drafts[date];
+      if (done && repeat) {
+        const id = uid("r");
+        s.events.push({ type: "repeat", id, afterId: session.id, session: Engine.makeRepeat(session, id), date, at: nowISO() });
+      }
+      if (!done && mode === "skip" && session) s.events.push({ type: "skip", sessionId: session.id, date, at: nowISO() });
+    }, { done: "Día registrado como completado.", minimum: "Día registrado: solo el mínimo.", missed: "Día registrado: no pudiste." }[status]);
+    ui.pending = null;
+  }
+
+  function undoDay(date) {
+    update(s => {
+      const entry = s.log[date];
+      delete s.log[date];
+      s.events = s.events.filter(e => !(e.date === date && (e.type === "skip" || e.type === "repeat")));
+      if (entry?.note || (entry?.checks && Object.keys(entry.checks).length)) {
+        s.drafts[date] = { checks: entry.checks ?? {}, note: entry.note };
+      }
+    }, "Registro deshecho.");
+  }
+
+  function repeatAfterTest(key) {
+    const entry = context().tests.find(t => t.key === key);
+    const topic = entry && TOPICS_BY_ID.get(entry.slot.session.topic);
+    if (!topic) return;
+    const id = uid("r");
+    const afterId = repeatAnchorAfterTest(context(), entry);
+    update(s => {
+      s.events.push({ type: "repeat", id, afterId, forTest: key, session: Engine.makeTopicRepeat(topic, topic.phase, id), at: nowISO() });
+    }, "Repaso del tema agregado después de este fin de semana.");
+  }
+
+  function saveTest(form) {
+    const { key, slot: date, index } = form.dataset;
+    const slot = context().slotByDate.get(date);
+    const test = slot.session.tests[Number(index)];
+    const scale = PLAN.testTypes[test.type].scale;
+    const data = new FormData(form);
+    const note = String(data.get("note") ?? "").trim();
+    const result = { date, ...(note ? { note } : {}) };
+
+    if (scale === "checklist") {
+      result.checks = {};
+      gateOf(test.phase).forEach((_, i) => { if (data.get(`check${i}`)) result.checks[i] = true; });
+    } else if (scale === "rubric") {
+      result.rubric = PLAN.rubric.map((_, i) => Number(data.get(`rubric${i}`) || NaN));
+      if (!result.rubric.every(v => v >= 1 && v <= 10)) { toast("Completa los 5 criterios con valores de 1 a 10.", "error"); return; }
+    } else {
+      const raw = data.get("score");
+      result.score = raw === "" ? NaN : Number(raw);
+      if (!(result.score >= 0 && result.score <= 10)) { toast("La nota debe estar entre 0 y 10.", "error"); return; }
+    }
+    update(s => { s.testResults[key] = result; }, "Resultado guardado.");
+  }
+
+  function dayControls(el) {
+    const card = el.closest(".session-card");
+    const hours = Number(card.querySelector('[name="hours"]')?.value);
+    return {
+      hours: hours >= 0 && hours <= 12 ? hours : 2,
+      note: card.querySelector("[data-draft-note]")?.value.trim() ?? "",
+      repeat: Boolean(card.querySelector('[name="repeat"]')?.checked)
+    };
+  }
+
+  function updateRubricAverage(input) {
+    const group = input.closest("[data-rubric]");
+    const values = [...group.querySelectorAll("input")].map(i => Number(i.value));
+    const complete = values.every(v => v >= 1 && v <= 10);
+    group.querySelector("[data-rubric-avg]").textContent = complete ? round1(values.reduce((a, b) => a + b, 0) / values.length) : "—";
+  }
+
+  registerView({ id: "hoy", label: "Hoy", order: 1, render: renderToday });
+
+  registerActions({
+    click: {
+      "log-done": el => logDay(el.dataset.date, "done", dayControls(el)),
+      "log-pending": el => { ui.pending = { date: el.dataset.date, status: el.dataset.status }; render(); },
+      "log-cancel": () => { ui.pending = null; render(); },
+      "log-confirm": el => {
+        const mode = el.closest(".session-card").querySelector('input[name="mode"]:checked')?.value;
+        logDay(el.dataset.date, el.dataset.status, { ...dayControls(el), mode });
+      },
+      "undo-day": el => undoDay(el.dataset.date),
+      "repeat-session": el => repeatSession(el.dataset.id),
+      "repeat-after-test": el => repeatAfterTest(el.dataset.key),
+      "clear-test": el => update(s => { delete s.testResults[el.dataset.key]; }, "Resultado borrado.")
+    },
+    submit: { "save-test": saveTest },
+    change: {
+      "draft-check": target => {
+        const { date, draftCheck } = target.dataset;
+        const checks = { ...context().state.drafts[date]?.checks };
+        if (target.checked) checks[draftCheck] = true; else delete checks[draftCheck];
+        setDraft(date, { checks });
+      }
+    },
+    input: {
+      "draft-note": target => setDraft(target.dataset.date, { note: target.value }),
+      "rubric": updateRubricAverage
+    }
+  });
+})();

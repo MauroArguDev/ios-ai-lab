@@ -12,3 +12,21 @@
 .test-form { border-top: 1px solid var(--border); margin-top: 1rem; padding-top: 0.5rem; display: grid; gap: 0.5rem; }
 .rubric { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.6rem; }
 .rubric input { width: 100%; }
+.note-editor { display: grid; gap: 0.35rem; margin-top: 0.75rem; }
+.note-label { font-size: 0.85rem; color: var(--muted); }
+.md-toolbar { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.md-btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 6px; padding: 0.2rem 0.55rem; font-size: 0.8rem; cursor: pointer; }
+.md-btn:hover { border-color: var(--accent); }
+.md-bold { font-weight: 800; }
+.md-italic { font-style: italic; font-family: Georgia, serif; }
+.md-code, .md-codeblock { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.md-preview { border: 1px dashed var(--border); border-radius: var(--radius); padding: 0.5rem 0.8rem; }
+.md-preview::before { content: "Vista previa"; display: block; font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.25rem; }
+.md-body h4 { font-size: 1.25rem; margin: 0.6rem 0 0.3rem; }
+.md-body h5 { font-size: 1.08rem; margin: 0.5rem 0 0.25rem; }
+.md-body h6 { font-size: 0.95rem; margin: 0.4rem 0 0.2rem; }
+.md-body p { margin: 0.35rem 0; }
+.md-body ul, .md-body ol { margin: 0.35rem 0; padding-left: 1.4rem; }
+.md-body code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; background: var(--surface-2); padding: 0.05rem 0.3rem; border-radius: 4px; }
+.md-body pre { background: var(--surface-2); border-radius: 8px; padding: 0.6rem 0.8rem; overflow-x: auto; }
+.md-body pre code { background: none; padding: 0; }

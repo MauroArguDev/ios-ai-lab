@@ -12,6 +12,8 @@
 .cell-status { font-weight: 600; font-size: 0.7rem; }
 .cell-title { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
 .cell-shift { margin-left: auto; margin-right: 0.3rem; font-size: 0.68rem; font-weight: 700; color: var(--minimum); }
+.cell-extra { margin-left: auto; margin-right: 0.3rem; font-size: 0.68rem; font-weight: 700; color: var(--done); }
+.cell-shift + .cell-extra { margin-left: 0; }
 a.cell:hover { border-color: var(--accent); }
 .cell.st-done { background: var(--done-bg); } .cell.st-done .cell-status { color: var(--done); }
 .cell.st-minimum { background: var(--minimum-bg); } .cell.st-minimum .cell-status { color: var(--minimum); }
@@ -26,5 +28,6 @@ a.cell:hover { border-color: var(--accent); }
   .cell { min-height: 52px; padding: 0.25rem; align-items: center; }
   .cell-status, .cell-title { display: none; }
   .cell-top { flex-direction: column; align-items: center; gap: 0; }
-  .cell-shift { margin: 0; }
+  .cell-shift, .cell-extra { margin: 0; }
+  .cell-extra-word { display: none; }
 }

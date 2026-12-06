@@ -8,12 +8,13 @@
 
   function topicStats(ctx) {
     const stats = new Map(PLAN.topics.map(t => [t.id, { done: 0, total: 0, repeats: 0 }]));
-    for (const { session, status } of ctx.schedule.slots) {
-      if (!session || session.repeatOf) continue;
-      const stat = stats.get(session.topic);
-      if (!stat) continue;
-      stat.total++;
-      if (status === "done") stat.done++;
+    for (const slot of ctx.schedule.slots) {
+      for (const session of Engine.sessionsOf(slot)) {
+        const stat = !session.repeatOf && stats.get(session.topic);
+        if (!stat) continue;
+        stat.total++;
+        if (slot.status === "done") stat.done++;
+      }
     }
     for (const event of ctx.state.events) {
       if (event.type === "repeat") {

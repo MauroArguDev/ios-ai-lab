@@ -125,6 +125,7 @@ const Engine = (() => {
 
       if (entry?.status === "done") {
         slot.session = takeById(pending, entry.sessionId) ?? allById.get(entry.sessionId) ?? pending.shift();
+        if (entry.extra) slot.extra = takeById(pending, entry.extra.sessionId) ?? allById.get(entry.extra.sessionId) ?? pending.shift();
         slot.status = "done";
       } else if (entry?.status === "missed" || entry?.status === "minimum") {
         slot.status = entry.status;
@@ -141,15 +142,22 @@ const Engine = (() => {
     return { slots, skipped, sessions: [...allById.values()], metrics: computeMetrics(plan, state, slots, today) };
   }
 
+  const sessionsOf = slot => [slot.session, slot.extra].filter(Boolean);
+
+  function nextExtraSession(schedule, date) {
+    return schedule.slots.find(s => s.date > date && s.session && s.status !== "done")?.session ?? null;
+  }
+
   function computeMetrics(plan, state, slots, today) {
     const withSession = slots.filter(s => s.session);
-    const done = withSession.filter(s => s.status === "done");
+    const placed = slots.flatMap(slot => sessionsOf(slot).map(session => ({ slot, session })));
+    const done = placed.filter(p => p.slot.status === "done");
     const next = withSession.find(s => s.date >= today && s.status !== "done" && !s.session.repeatOf);
     const delayDays = next ? diffDays(next.date, next.session.baseDate) : 0;
 
     const phases = plan.phases.map(phase => {
-      const last = withSession.filter(s => s.session.phase === phase.id).at(-1);
-      const projectedEnd = last ? last.date : phase.end;
+      const last = placed.filter(p => p.session.phase === phase.id).at(-1);
+      const projectedEnd = last ? last.slot.date : phase.end;
       return { ...phase, projectedEnd, slipDays: diffDays(projectedEnd, phase.end) };
     });
 
@@ -161,8 +169,8 @@ const Engine = (() => {
     return {
       delayDays,
       doneCount: done.length,
-      totalCount: withSession.length,
-      progress: withSession.length ? done.length / withSession.length : 0,
+      totalCount: placed.length,
+      progress: placed.length ? done.length / placed.length : 0,
       unlogged: slots.filter(s => s.status === "unlogged").map(s => s.date),
       streak: computeStreak(slots, today),
       weekHours,
@@ -174,7 +182,8 @@ const Engine = (() => {
   }
 
   function hoursOf(entry) {
-    return entry.hours ?? DEFAULT_HOURS[entry.status] ?? 0;
+    const extra = entry.extra ? entry.extra.hours ?? DEFAULT_HOURS.done : 0;
+    return (entry.hours ?? DEFAULT_HOURS[entry.status] ?? 0) + extra;
   }
 
   function computeStreak(slots, today) {
@@ -214,19 +223,19 @@ const Engine = (() => {
   }
 
   function listTests(plan, schedule, state) {
-    return schedule.slots
-      .filter(s => s.session?.tests)
-      .flatMap(slot => slot.session.tests.map((test, index) => {
-        const key = `${slot.session.id}#${index}`;
+    return schedule.slots.flatMap(slot => sessionsOf(slot)
+      .filter(session => session.tests)
+      .flatMap(session => session.tests.map((test, index) => {
+        const key = `${session.id}#${index}`;
         const result = state.testResults[key] ?? null;
-        return { key, date: result?.date ?? slot.date, slot, test, result, outcome: testOutcome(plan, test, result) };
-      }));
+        return { key, date: result?.date ?? slot.date, slot, session, test, result, outcome: testOutcome(plan, test, result) };
+      })));
   }
 
   return {
     toDayNumber, fromDayNumber, addDays, diffDays, weekday, startOfWeek, todayISO,
-    emptyState, expandPlan, makeRepeat, makeTopicRepeat, buildQueue,
-    computeSchedule, nextDayPlacement, testOutcome, passMarkOf, listTests, hoursOf
+    emptyState, expandPlan, makeRepeat, makeTopicRepeat, buildQueue, sessionsOf,
+    computeSchedule, nextDayPlacement, nextExtraSession, testOutcome, passMarkOf, listTests, hoursOf
   };
 })();
 

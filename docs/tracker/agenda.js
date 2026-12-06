@@ -12,7 +12,7 @@
 
   function agendaCell(slot) {
     const { session } = slot;
-    const title = session?.title ?? "";
+    const title = Engine.sessionsOf(slot).map(x => x.title).join(" + ");
     const shift = session?.baseDate && slot.date !== session.baseDate ? Engine.diffDays(slot.date, session.baseDate) : 0;
     const label = `${fmtShort(slot.date)}: ${STATUS_LABEL[slot.status]}${title ? `, ${title}` : ""}`;
     const text = slot.status === "blocked" ? slot.blockReason : title;
@@ -21,6 +21,7 @@
         <span class="cell-top">
           <span class="cell-day">${Number(slot.date.slice(8))}</span>
           ${shift ? `<span class="cell-shift">${shift > 0 ? "+" : ""}${shift}</span>` : ""}
+          ${slot.extra ? `<span class="cell-extra">+1<span class="cell-extra-word"> extra</span></span>` : ""}
           <span class="cell-mark" aria-hidden="true">${STATUS_MARK[slot.status]}</span>
         </span>
         <span class="cell-status">${STATUS_LABEL[slot.status]}</span>

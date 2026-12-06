@@ -8,18 +8,20 @@
   } = Tracker;
 
   const KIND_LABEL = { study: "Estudio", test: "Prueba", sunday: "Domingo", minimum: "Mínimo" };
-  const ui = { pending: null };
+  const ui = { pending: null, extraOpen: null };
+  const extraKey = date => `${date}+extra`;
 
   const gateOf = phaseId => PLAN.phases.find(p => p.id === phaseId).gate;
 
   function repeatAnchorAfterTest(ctx, entry) {
     const { slots } = ctx.schedule;
     const next = slots.slice(slots.indexOf(entry.slot) + 1).find(s => s.session);
-    return next?.session.kind === "sunday" ? next.session.id : entry.slot.session.id;
+    return next?.session.kind === "sunday" ? next.session.id : entry.session.id;
   }
 
-  function sessionBadges(session, slot) {
+  function sessionBadges(session, slot, isExtra = false) {
     const badges = [chip(`Semana ${session.week}`), chip(`Fase ${session.phase}`), chip(KIND_LABEL[session.kind], "accent")];
+    if (isExtra) badges.push(chip("Extra", "good"));
     if (session.repeatOf) badges.push(chip("Repaso", "warn"));
     if (session.baseDate && slot.date !== session.baseDate) {
       const shift = Engine.diffDays(slot.date, session.baseDate);
@@ -39,10 +41,10 @@
       </div>`;
   }
 
-  function taskList(slot, checks, editable) {
-    const items = slot.session.tasks.map((task, i) => `
+  function taskList(session, draftKey, checks, editable) {
+    const items = session.tasks.map((task, i) => `
       <li><label class="check">
-        <input type="checkbox" data-action="draft-check" data-draft-check="${i}" data-date="${slot.date}" ${checks[i] ? "checked" : ""} ${editable ? "" : "disabled"}>
+        <input type="checkbox" data-action="draft-check" data-draft-check="${i}" data-date="${draftKey}" ${checks[i] ? "checked" : ""} ${editable ? "" : "disabled"}>
         <span>${esc(task)}</span>
       </label></li>`).join("");
     return `<ul class="tasks">${items}</ul>`;
@@ -70,7 +72,7 @@
           <button type="button" class="btn" data-action="log-pending" data-status="minimum" data-date="${slot.date}">Solo hice el mínimo (30 min)</button>
           <button type="button" class="btn" data-action="log-pending" data-status="missed" data-date="${slot.date}">No pude</button>
         </div>
-        <p class="hint">Es una sesión de 2 horas por día. El tiempo perdido no se recupera con dobles bloques: el plan se corre.</p>
+        <p class="hint">Es una sesión de 2 horas por día. Al completarla puedes adelantar una sesión extra si te sobra tiempo.</p>
       </section>`;
   }
 
@@ -100,7 +102,7 @@
     const { entry } = slot;
     const planned = ctx.sessionsById.get(entry.sessionId);
     const skipped = ctx.state.events.some(e => e.type === "skip" && e.date === slot.date);
-    const hours = Engine.hoursOf(entry);
+    const hours = Engine.hoursOf({ status: entry.status, hours: entry.hours });
     let outcome = "";
     if (entry.status !== "done" && planned) {
       outcome = skipped
@@ -116,9 +118,9 @@
       </section>`;
   }
 
-  function testCard(ctx, slot, index) {
-    const test = slot.session.tests[index];
-    const key = `${slot.session.id}#${index}`;
+  function testCard(ctx, slot, session, index) {
+    const test = session.tests[index];
+    const key = `${session.id}#${index}`;
     const entry = ctx.tests.find(t => t.key === key);
     const result = ctx.state.testResults[key];
     const type = PLAN.testTypes[test.type];
@@ -132,7 +134,7 @@
     const scoreText = outcome?.score != null ? ` · ${outcome.score} (${markText})` : ` · ${markText}`;
 
     return `
-      <form class="test-form" data-action="save-test" data-key="${esc(key)}" data-slot="${slot.date}" data-index="${index}">
+      <form class="test-form" data-action="save-test" data-key="${esc(key)}" data-slot="${slot.date}" data-session="${esc(session.id)}" data-index="${index}">
         <h3>${esc(test.label)} ${verdict}</h3>
         <p class="muted">${esc(type.label)}${scoreText}</p>
         ${testFields(test, type, result)}
@@ -141,7 +143,7 @@
           ${editable ? `<button type="submit" class="btn btn-primary">Guardar resultado</button>` : ""}
           ${result ? `<button type="button" class="btn" data-action="clear-test" data-key="${esc(key)}">Borrar resultado</button>` : ""}
         </div>
-        ${testConsequences(ctx, slot, entry, key)}
+        ${testConsequences(ctx, session, entry, key)}
       </form>`;
   }
 
@@ -162,8 +164,8 @@
     return `<label>Nota (0 a 10) <input type="number" name="score" min="0" max="10" step="0.5" required value="${result?.score ?? ""}"></label>`;
   }
 
-  function testConsequences(ctx, slot, entry, key) {
-    const phase = ctx.schedule.metrics.phases.find(p => p.id === slot.session.phase);
+  function testConsequences(ctx, session, entry, key) {
+    const phase = ctx.schedule.metrics.phases.find(p => p.id === session.phase);
     const failed = entry && isFailedTest(entry);
     const lines = [];
     if (failed && !hasTestRepeat(ctx, key)) {
@@ -189,7 +191,7 @@
     const noteBlock = open
       ? `<label class="block">Nota del día <textarea rows="3" data-action="draft-note" data-draft-note data-date="${slot.date}" placeholder="Qué aprendiste, dudas, enlaces…">${esc(note ?? "")}</textarea></label>`
       : "";
-    const tests = (session.tests ?? []).map((_, i) => testCard(ctx, slot, i)).join("");
+    const tests = (session.tests ?? []).map((_, i) => testCard(ctx, slot, session, i)).join("");
     const preview = slot.date > ctx.today
       ? `<p class="hint">Vista previa: los días futuros no se pueden registrar.</p>` : "";
     let actions = "";
@@ -204,7 +206,7 @@
         </header>
         ${topicBlock(TOPICS_BY_ID.get(session.topic))}
         <h3>Tareas</h3>
-        ${taskList(slot, source?.checks ?? {}, open)}
+        ${taskList(session, slot.date, source?.checks ?? {}, open)}
         ${noteBlock}
         ${tests}
         ${preview}
@@ -213,6 +215,64 @@
           <button type="button" class="btn" data-action="repeat-session" data-id="${esc(session.id)}">Repetir mañana</button>
         </div>
       </article>`;
+  }
+
+  function extraOffer(ctx, slot, session) {
+    const behind = ctx.schedule.metrics.delayDays;
+    const why = behind > 0
+      ? `Vas ${plural(behind, "día", "días")} atrasado: con esta sesión recuperas uno.`
+      : "Vas al día: con esta sesión adelantas un día del plan.";
+    return `
+      <section class="card card-quiet">
+        <h2>¿Te sobra tiempo?</h2>
+        <p>Puedes hacer «${esc(session.title)}» como sesión extra. ${why}</p>
+        <p class="hint">Máximo una sesión extra por día.</p>
+        <button type="button" class="btn" data-action="open-extra" data-date="${slot.date}">Hacer sesión extra</button>
+      </section>`;
+  }
+
+  function extraCard(ctx, slot, session, logged) {
+    const key = extraKey(slot.date);
+    const source = logged ?? ctx.state.drafts[key];
+    const tests = (session.tests ?? []).map((_, i) => testCard(ctx, slot, session, i)).join("");
+    const panel = logged
+      ? `<section class="log-panel logged" aria-label="Registro de la sesión extra">
+          <h3>${statusChip("done")} ${round1(Engine.hoursOf({ status: "done", hours: logged.hours }))} h</h3>
+          ${logged.note ? `<p class="note-text">${esc(logged.note)}</p>` : ""}
+          <button type="button" class="btn" data-action="undo-extra" data-date="${slot.date}">Deshacer sesión extra</button>
+        </section>`
+      : `<label class="block">Nota de la sesión extra <textarea rows="3" data-action="draft-note" data-draft-note data-date="${key}">${esc(source?.note ?? "")}</textarea></label>
+        <section class="log-panel" aria-label="Registrar la sesión extra">
+          <div class="log-fields">
+            <label>Horas <input type="number" name="hours" min="0" max="12" step="0.25" value="2"></label>
+            <label class="check"><input type="checkbox" name="repeat"> <span>No lo entendí: repetir mañana</span></label>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn btn-primary" data-action="log-extra" data-date="${slot.date}" data-id="${esc(session.id)}">Completé la sesión extra</button>
+            <button type="button" class="btn" data-action="close-extra" data-date="${slot.date}">Cancelar</button>
+          </div>
+        </section>`;
+    return `
+      <article class="card session-card" data-date="${slot.date}">
+        <header class="card-head">
+          <div class="badges">${sessionBadges(session, slot, true)}</div>
+          <h2>${esc(session.title)}</h2>
+        </header>
+        ${topicBlock(TOPICS_BY_ID.get(session.topic))}
+        <h3>Tareas</h3>
+        ${taskList(session, key, source?.checks ?? {}, !logged)}
+        ${tests}
+        ${panel}
+      </article>`;
+  }
+
+  function extraSection(ctx, slot) {
+    if (slot.status !== "done" || slot.date > ctx.today) return "";
+    if (slot.extra) return extraCard(ctx, slot, slot.extra, slot.entry.extra);
+    const session = Engine.nextExtraSession(ctx.schedule, slot.date);
+    if (!session) return "";
+    const open = ui.extraOpen === slot.date || ctx.state.drafts[extraKey(slot.date)];
+    return open ? extraCard(ctx, slot, session, null) : extraOffer(ctx, slot, session);
   }
 
   function blockedCard(ctx, slot) {
@@ -259,7 +319,7 @@
     const slot = ctx.slotByDate.get(date);
     let body = emptyDay(date);
     if (slot?.status === "blocked") body = blockedCard(ctx, slot);
-    else if (slot?.session) body = sessionCard(ctx, slot);
+    else if (slot?.session) body = sessionCard(ctx, slot) + extraSection(ctx, slot);
     else if (slot?.entry) body = loggedWithoutSession(ctx, slot);
     return `
       <div class="view-head">
@@ -293,6 +353,42 @@
     ui.pending = null;
   }
 
+  function logExtra(date, sessionId, { hours, note, repeat }) {
+    const ctx = context();
+    const slot = ctx.slotByDate.get(date);
+    const session = Engine.nextExtraSession(ctx.schedule, date);
+    if (slot?.status !== "done" || slot.extra || session?.id !== sessionId) {
+      toast("El plan cambió: revisa la sesión extra antes de registrarla.", "error");
+      render();
+      return;
+    }
+    update(s => {
+      const key = extraKey(date);
+      const extra = { sessionId, hours, at: nowISO() };
+      if (note) extra.note = note;
+      const checks = s.drafts[key]?.checks;
+      if (checks && Object.keys(checks).length) extra.checks = checks;
+      s.log[date] = { ...s.log[date], extra };
+      delete s.drafts[key];
+      if (repeat) {
+        const id = uid("r");
+        s.events.push({ type: "repeat", id, afterId: sessionId, session: Engine.makeRepeat(session, id), date, extra: true, at: nowISO() });
+      }
+    }, "Sesión extra registrada.");
+    ui.extraOpen = null;
+  }
+
+  function undoExtra(date) {
+    update(s => {
+      const { extra, ...entry } = s.log[date];
+      s.log[date] = entry;
+      s.events = s.events.filter(e => !(e.date === date && e.type === "repeat" && e.extra));
+      if (extra?.note || (extra?.checks && Object.keys(extra.checks).length)) {
+        s.drafts[extraKey(date)] = { checks: extra.checks ?? {}, note: extra.note };
+      }
+    }, "Sesión extra deshecha.");
+  }
+
   function undoDay(date) {
     update(s => {
       const entry = s.log[date];
@@ -301,12 +397,12 @@
       if (entry?.note || (entry?.checks && Object.keys(entry.checks).length)) {
         s.drafts[date] = { checks: entry.checks ?? {}, note: entry.note };
       }
-    }, "Registro deshecho.");
+    }, context().state.log[date]?.extra ? "Registro deshecho, incluida la sesión extra." : "Registro deshecho.");
   }
 
   function repeatAfterTest(key) {
     const entry = context().tests.find(t => t.key === key);
-    const topic = entry && TOPICS_BY_ID.get(entry.slot.session.topic);
+    const topic = entry && TOPICS_BY_ID.get(entry.session.topic);
     if (!topic) return;
     const id = uid("r");
     const afterId = repeatAnchorAfterTest(context(), entry);
@@ -316,9 +412,8 @@
   }
 
   function saveTest(form) {
-    const { key, slot: date, index } = form.dataset;
-    const slot = context().slotByDate.get(date);
-    const test = slot.session.tests[Number(index)];
+    const { key, slot: date, session: sessionId, index } = form.dataset;
+    const test = context().sessionsById.get(sessionId).tests[Number(index)];
     const scale = PLAN.testTypes[test.type].scale;
     const data = new FormData(form);
     const note = String(data.get("note") ?? "").trim();
@@ -367,6 +462,10 @@
         logDay(el.dataset.date, el.dataset.status, { ...dayControls(el), mode });
       },
       "undo-day": el => undoDay(el.dataset.date),
+      "open-extra": el => { ui.extraOpen = el.dataset.date; render(); },
+      "close-extra": el => { ui.extraOpen = null; setDraft(extraKey(el.dataset.date), { checks: {}, note: "" }); render(); },
+      "log-extra": el => logExtra(el.dataset.date, el.dataset.id, dayControls(el)),
+      "undo-extra": el => undoExtra(el.dataset.date),
       "repeat-session": el => repeatSession(el.dataset.id),
       "repeat-after-test": el => repeatAfterTest(el.dataset.key),
       "clear-test": el => update(s => { delete s.testResults[el.dataset.key]; }, "Resultado borrado.")

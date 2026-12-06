@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const { esc, plural, linkHtml, chip, update, render, repeatTopic, registerView, registerActions } = Tracker;
+  const { esc, plural, linkHtml, chip, context, update, render, toast, repeatTopic, registerView, registerActions } = Tracker;
 
   const TOPIC_STATUS = { pending: "Pendiente", learning: "Aprendiendo", understood: "Entendido", review: "Por repasar" };
   const ui = { filter: "all" };
@@ -74,7 +74,15 @@
   registerActions({
     click: { "repeat-topic": el => repeatTopic(el.dataset.id) },
     change: {
-      "topic-status": el => update(s => { s.topics[el.dataset.id] = { ...s.topics[el.dataset.id], status: el.value }; }),
+      "topic-status": el => {
+        const stat = topicStats(context()).get(el.dataset.id);
+        if (el.value === "understood" && (!stat.total || stat.done < stat.total)) {
+          toast(`Para marcarlo como entendido completa sus ${stat.total} sesiones. Llevas ${stat.done}.`, "error");
+          render();
+          return;
+        }
+        update(s => { s.topics[el.dataset.id] = { ...s.topics[el.dataset.id], status: el.value }; });
+      },
       "topic-note": el => update(s => { s.topics[el.dataset.id] = { status: "pending", ...s.topics[el.dataset.id], note: el.value.trim() }; }),
       "temario-filter": el => { ui.filter = el.value; render(); }
     }

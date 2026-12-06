@@ -20,6 +20,8 @@
   const MD_PREFIX = { h1: "# ", h2: "## ", ul: "- ", ol: "1. " };
   const MD_ANY_PREFIX = /^(#{1,3}\s+|\s*[-*]\s+|\s*\d+[.)]\s+)/;
 
+  const problemSlot = where => `<div class="verify-problem" data-problem="${esc(where)}" role="alert"></div>`;
+
   const gateOf = phaseId => PLAN.phases.find(p => p.id === phaseId).gate;
 
   function repeatAnchorAfterTest(ctx, entry) {
@@ -128,7 +130,8 @@
           <button type="button" class="btn" data-action="log-pending" data-status="minimum" data-date="${slot.date}">Solo hice el mínimo (30 min)</button>
           <button type="button" class="btn" data-action="log-pending" data-status="missed" data-date="${slot.date}">No pude</button>
         </div>
-        <p class="hint">Es una sesión de 2 horas por día. Al completarla puedes adelantar una sesión extra si te sobra tiempo.</p>
+        ${problemSlot(`day:${slot.date}`)}
+        <p class="hint">Es una sesión de 2 horas por día. Para marcarla como completada necesitas un commit de estudio de ese día en GitHub. Al completarla puedes adelantar una sesión extra si te sobra tiempo.</p>
       </section>`;
   }
 
@@ -199,6 +202,7 @@
           ${editable ? `<button type="submit" class="btn btn-primary">Guardar resultado</button>` : ""}
           ${result ? `<button type="button" class="btn" data-action="clear-test" data-key="${esc(key)}">Borrar resultado</button>` : ""}
         </div>
+        ${problemSlot(`test:${key}`)}
         ${testConsequences(ctx, session, entry, key)}
       </form>`;
   }
@@ -305,6 +309,8 @@
             <button type="button" class="btn btn-primary" data-action="log-extra" data-date="${slot.date}" data-id="${esc(session.id)}">Completé la sesión extra</button>
             <button type="button" class="btn" data-action="close-extra" data-date="${slot.date}">Cancelar</button>
           </div>
+          ${problemSlot(`extra:${slot.date}`)}
+          <p class="hint">Necesitas 2 commits de estudio de ese día en GitHub: uno por cada sesión.</p>
         </section>`;
     return `
       <article class="card session-card" data-date="${slot.date}">
@@ -454,6 +460,47 @@
     }, context().state.log[date]?.extra ? "Registro deshecho, incluida la sesión extra." : "Registro deshecho.");
   }
 
+  async function withGitHubCheck(button, where, check, onPass) {
+    if (button.disabled) return;
+    const label = button.textContent;
+    const target = document.querySelector(`[data-problem="${CSS.escape(where)}"]`);
+    button.disabled = true;
+    button.textContent = "Verificando con GitHub…";
+    let problem;
+    try {
+      problem = await check();
+    } catch (error) {
+      problem = esc(GitHubCheck.errorMessage(error));
+    } finally {
+      button.disabled = false;
+      button.textContent = label;
+    }
+    if (!problem) return onPass();
+    if (target) target.innerHTML = problem;
+    toast("No se guardó: falta evidencia en GitHub.", "error");
+  }
+
+  async function commitProblem(date, needed) {
+    const commits = await GitHubCheck.fetchStudyCommits(PLAN.github, date);
+    if (commits.length >= needed) return null;
+    const wanted = needed === 1 ? "un commit de estudio" : `${needed} commits de estudio, uno por sesión,`;
+    return `Necesitas ${wanted} del ${esc(fmtShort(date))} en GitHub y encontré ${commits.length}.
+      Sube tu trabajo a <code>main</code> o a un PR abierto con un mensaje que empiece por <code>week-NN:</code>, <code>bank:</code> o <code>log:</code> y vuelve a intentarlo.`;
+  }
+
+  async function testProblem(test, result) {
+    const rows = await GitHubCheck.fetchRegistro(PLAN.github);
+    const score = Engine.testOutcome(PLAN, test, result).score;
+    const check = GitHubCheck.checkTest(rows, { date: result.date, label: test.label, score });
+    if (check.ok) return null;
+    const scoreText = score == null ? "Aprobada" : `${score}/10`;
+    if (check.reason === "score") {
+      return `En registro.md, «${esc(check.row.test)}» del ${esc(fmtShort(result.date))} tiene <strong>${esc(check.row.scoreText)}</strong>, no ${scoreText}. Corrige el que esté mal.`;
+    }
+    return `registro.md en GitHub no tiene esta prueba. Agrega esta fila en <code>main</code> y vuelve a intentarlo:
+      <code class="row-hint">| ${result.date} | ${esc(test.label)} | ${scoreText} | |</code>`;
+  }
+
   function repeatAfterTest(key) {
     const entry = context().tests.find(t => t.key === key);
     const topic = entry && TOPICS_BY_ID.get(entry.session.topic);
@@ -465,9 +512,10 @@
     }, "Repaso del tema agregado después de este fin de semana.");
   }
 
-  function saveTest(form) {
+  function readTest(form) {
     const { key, slot: date, session: sessionId, index } = form.dataset;
     const test = context().sessionsById.get(sessionId).tests[Number(index)];
+    const submit = form.querySelector('[type="submit"]');
     const scale = PLAN.testTypes[test.type].scale;
     const data = new FormData(form);
     const note = String(data.get("note") ?? "").trim();
@@ -478,13 +526,21 @@
       gateOf(test.phase).forEach((_, i) => { if (data.get(`check${i}`)) result.checks[i] = true; });
     } else if (scale === "rubric") {
       result.rubric = PLAN.rubric.map((_, i) => Number(data.get(`rubric${i}`) || NaN));
-      if (!result.rubric.every(v => v >= 1 && v <= 10)) { toast("Completa los 5 criterios con valores de 1 a 10.", "error"); return; }
+      if (!result.rubric.every(v => v >= 1 && v <= 10)) { toast("Completa los 5 criterios con valores de 1 a 10.", "error"); return null; }
     } else {
       const raw = data.get("score");
       result.score = raw === "" ? NaN : Number(raw);
-      if (!(result.score >= 0 && result.score <= 10)) { toast("La nota debe estar entre 0 y 10.", "error"); return; }
+      if (!(result.score >= 0 && result.score <= 10)) { toast("La nota debe estar entre 0 y 10.", "error"); return null; }
     }
-    update(s => { s.testResults[key] = result; }, "Resultado guardado.");
+    return { key, test, result, submit };
+  }
+
+  function saveTest(form) {
+    const read = readTest(form);
+    if (!read) return;
+    const { key, test, result, submit } = read;
+    withGitHubCheck(submit, `test:${key}`, () => testProblem(test, result),
+      () => update(s => { s.testResults[key] = result; }, "Resultado verificado y guardado."));
   }
 
   function dayControls(el) {
@@ -515,7 +571,11 @@
 
   registerActions({
     click: {
-      "log-done": el => logDay(el.dataset.date, "done", dayControls(el)),
+      "log-done": el => {
+        const { date } = el.dataset;
+        const controls = dayControls(el);
+        withGitHubCheck(el, `day:${date}`, () => commitProblem(date, 1), () => logDay(date, "done", controls));
+      },
       "log-pending": el => { ui.pending = { date: el.dataset.date, status: el.dataset.status }; render(); },
       "log-cancel": () => { ui.pending = null; render(); },
       "log-confirm": el => {
@@ -526,7 +586,11 @@
       "md": el => applyFormat(el.closest(".note-editor").querySelector("textarea"), el.dataset.md),
       "open-extra": el => { ui.extraOpen = el.dataset.date; render(); },
       "close-extra": el => { ui.extraOpen = null; setDraft(extraKey(el.dataset.date), { checks: {}, note: "" }); render(); },
-      "log-extra": el => logExtra(el.dataset.date, el.dataset.id, dayControls(el)),
+      "log-extra": el => {
+        const { date, id } = el.dataset;
+        const controls = dayControls(el);
+        withGitHubCheck(el, `extra:${date}`, () => commitProblem(date, 2), () => logExtra(date, id, controls));
+      },
       "undo-extra": el => undoExtra(el.dataset.date),
       "repeat-session": el => repeatSession(el.dataset.id),
       "repeat-after-test": el => repeatAfterTest(el.dataset.key),

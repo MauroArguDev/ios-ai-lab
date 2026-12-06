@@ -30,3 +30,5 @@
 .md-body code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; background: var(--surface-2); padding: 0.05rem 0.3rem; border-radius: 4px; }
 .md-body pre { background: var(--surface-2); border-radius: 8px; padding: 0.6rem 0.8rem; overflow-x: auto; }
 .md-body pre code { background: none; padding: 0; }
+.verify-problem:not(:empty) { margin-top: 0.6rem; padding: 0.5rem 0.75rem; border-radius: 8px; background: var(--missed-bg); color: var(--missed); font-size: 0.9rem; }
+.row-hint { display: block; margin-top: 0.35rem; user-select: all; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }

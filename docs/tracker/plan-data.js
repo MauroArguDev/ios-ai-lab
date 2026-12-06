@@ -3,6 +3,7 @@ const PLAN = {
   title: "Senior iOS Engineer (AI/ML)",
   startDate: "2026-12-05",
   offerDeadline: "2027-08-31",
+  github: { owner: "MauroArguDev", name: "ios-ai-lab", branch: "main", registro: "registro.md" },
   restDays: [
     { date: "2026-12-25", reason: "Navidad" },
     { date: "2027-01-01", reason: "Año nuevo" }

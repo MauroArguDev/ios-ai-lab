@@ -11,6 +11,15 @@
   const ui = { pending: null, extraOpen: null };
   const extraKey = date => `${date}+extra`;
 
+  const MD_TOOLS = [
+    ["h1", "Título", "Título grande"], ["h2", "Subtítulo", "Subtítulo"], ["bold", "B", "Negrita (Cmd+B)"],
+    ["italic", "I", "Cursiva (Cmd+I)"], ["ul", "• Lista", "Lista con viñetas"], ["ol", "1. Lista", "Lista numerada"],
+    ["code", "Código", "Código en línea"], ["codeblock", "Bloque", "Bloque de código"], ["link", "Enlace", "Enlace"]
+  ];
+  const MD_WRAP = { bold: ["**", "**"], italic: ["*", "*"], code: ["`", "`"], link: ["[", "](https://)"], codeblock: ["```swift\n", "\n```"] };
+  const MD_PREFIX = { h1: "# ", h2: "## ", ul: "- ", ol: "1. " };
+  const MD_ANY_PREFIX = /^(#{1,3}\s+|\s*[-*]\s+|\s*\d+[.)]\s+)/;
+
   const gateOf = phaseId => PLAN.phases.find(p => p.id === phaseId).gate;
 
   function repeatAnchorAfterTest(ctx, entry) {
@@ -48,6 +57,53 @@
         <span>${esc(task)}</span>
       </label></li>`).join("");
     return `<ul class="tasks">${items}</ul>`;
+  }
+
+  function noteEditor(key, label, note) {
+    const tools = MD_TOOLS.map(([kind, text, title]) =>
+      `<button type="button" class="md-btn md-${kind}" data-action="md" data-md="${kind}" title="${title}" aria-label="${title}">${text}</button>`).join("");
+    return `
+      <div class="note-editor">
+        <span class="note-label">${label}</span>
+        <div class="md-toolbar" role="toolbar" aria-label="Formato de la nota">${tools}</div>
+        <textarea rows="5" data-action="draft-note" data-draft-note data-date="${key}" aria-label="${label}" placeholder="Qué aprendiste, dudas, enlaces…">${esc(note ?? "")}</textarea>
+        <div class="md-preview md-body" data-md-preview ${note ? "" : "hidden"}>${Markdown.render(note)}</div>
+      </div>`;
+  }
+
+  const noteHtml = note => note ? `<div class="md-body">${Markdown.render(note)}</div>` : "";
+
+  function applyFormat(textarea, kind) {
+    const { value, selectionStart: start, selectionEnd: end } = textarea;
+    if (MD_WRAP[kind]) {
+      let [before, after] = MD_WRAP[kind];
+      if (kind === "codeblock" && start > 0 && value[start - 1] !== "\n") before = `\n${before}`;
+      const selected = value.slice(start, end) || (kind === "link" ? "texto" : "");
+      textarea.setRangeText(before + selected + after, start, end, "end");
+      if (start === end) textarea.setSelectionRange(start + before.length, start + before.length + selected.length);
+    } else {
+      const lineStart = value.lastIndexOf("\n", start - 1) + 1;
+      const nextBreak = value.indexOf("\n", end);
+      const lineEnd = nextBreak === -1 ? value.length : nextBreak;
+      const lines = value.slice(lineStart, lineEnd).split("\n");
+      const prefix = MD_PREFIX[kind];
+      const toggleOff = lines.every(line => line.startsWith(prefix) || (kind === "ol" && /^\d+[.)]\s/.test(line)));
+      const next = lines.map((line, i) => {
+        const bare = line.replace(MD_ANY_PREFIX, "");
+        if (toggleOff) return bare;
+        return (kind === "ol" ? `${i + 1}. ` : prefix) + bare;
+      });
+      textarea.setRangeText(next.join("\n"), lineStart, lineEnd, start === end ? "end" : "select");
+    }
+    textarea.focus();
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  function updatePreview(textarea) {
+    const preview = textarea.parentElement.querySelector("[data-md-preview]");
+    if (!preview) return;
+    preview.innerHTML = Markdown.render(textarea.value);
+    preview.hidden = !textarea.value.trim();
   }
 
   function dayNav(date) {
@@ -113,7 +169,7 @@
       <section class="log-panel logged" aria-label="Registro del día">
         <h3>${statusChip(entry.status)} ${round1(hours)} h</h3>
         ${outcome ? `<p>${outcome}</p>` : ""}
-        ${entry.note ? `<p class="note-text">${esc(entry.note)}</p>` : ""}
+        ${noteHtml(entry.note)}
         <button type="button" class="btn" data-action="undo-day" data-date="${slot.date}">Deshacer registro</button>
       </section>`;
   }
@@ -188,9 +244,7 @@
     const pending = ui.pending?.date === slot.date ? ui.pending : null;
     const note = entry ? entry.note : source?.note;
 
-    const noteBlock = open
-      ? `<label class="block">Nota del día <textarea rows="3" data-action="draft-note" data-draft-note data-date="${slot.date}" placeholder="Qué aprendiste, dudas, enlaces…">${esc(note ?? "")}</textarea></label>`
-      : "";
+    const noteBlock = open ? noteEditor(slot.date, "Nota del día", note) : "";
     const tests = (session.tests ?? []).map((_, i) => testCard(ctx, slot, session, i)).join("");
     const preview = slot.date > ctx.today
       ? `<p class="hint">Vista previa: los días futuros no se pueden registrar.</p>` : "";
@@ -238,10 +292,10 @@
     const panel = logged
       ? `<section class="log-panel logged" aria-label="Registro de la sesión extra">
           <h3>${statusChip("done")} ${round1(Engine.hoursOf({ status: "done", hours: logged.hours }))} h</h3>
-          ${logged.note ? `<p class="note-text">${esc(logged.note)}</p>` : ""}
+          ${noteHtml(logged.note)}
           <button type="button" class="btn" data-action="undo-extra" data-date="${slot.date}">Deshacer sesión extra</button>
         </section>`
-      : `<label class="block">Nota de la sesión extra <textarea rows="3" data-action="draft-note" data-draft-note data-date="${key}">${esc(source?.note ?? "")}</textarea></label>
+      : `${noteEditor(key, "Nota de la sesión extra", source?.note)}
         <section class="log-panel" aria-label="Registrar la sesión extra">
           <div class="log-fields">
             <label>Horas <input type="number" name="hours" min="0" max="12" step="0.25" value="2"></label>
@@ -450,6 +504,13 @@
     group.querySelector("[data-rubric-avg]").textContent = complete ? round1(values.reduce((a, b) => a + b, 0) / values.length) : "—";
   }
 
+  document.addEventListener("keydown", event => {
+    const shortcut = { b: "bold", i: "italic" }[event.key.toLowerCase()];
+    if (!shortcut || !(event.metaKey || event.ctrlKey) || !event.target.matches?.("[data-draft-note]")) return;
+    event.preventDefault();
+    applyFormat(event.target, shortcut);
+  });
+
   registerView({ id: "hoy", label: "Hoy", order: 1, render: renderToday });
 
   registerActions({
@@ -462,6 +523,7 @@
         logDay(el.dataset.date, el.dataset.status, { ...dayControls(el), mode });
       },
       "undo-day": el => undoDay(el.dataset.date),
+      "md": el => applyFormat(el.closest(".note-editor").querySelector("textarea"), el.dataset.md),
       "open-extra": el => { ui.extraOpen = el.dataset.date; render(); },
       "close-extra": el => { ui.extraOpen = null; setDraft(extraKey(el.dataset.date), { checks: {}, note: "" }); render(); },
       "log-extra": el => logExtra(el.dataset.date, el.dataset.id, dayControls(el)),
@@ -480,7 +542,7 @@
       }
     },
     input: {
-      "draft-note": target => setDraft(target.dataset.date, { note: target.value }),
+      "draft-note": target => { setDraft(target.dataset.date, { note: target.value }); updatePreview(target); },
       "rubric": updateRubricAverage
     }
   });

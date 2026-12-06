@@ -120,3 +120,37 @@ test("test outcomes use each type's pass mark", () => {
   assert.equal(Engine.testOutcome(PLAN, systemDesign, { rubric: [8, 8, 7, 7, 8] }).passed, true);
   assert.equal(Engine.testOutcome(PLAN, { type: "gate", phase: 2 }, { checks: { 0: true, 1: true } }).passed, false);
 });
+
+test("an extra session after a done day catches up a missed day", () => {
+  const state = stateWith({
+    log: {
+      "2026-12-05": { status: "missed" },
+      "2026-12-06": { status: "done", sessionId: "s-2026-12-05", extra: { sessionId: "s-2026-12-06" } }
+    }
+  });
+  const s = schedule(state, "2026-12-07");
+  assert.equal(slotOn(s, "2026-12-06").extra.id, "s-2026-12-06");
+  assert.equal(slotOn(s, "2026-12-07").session.id, "s-2026-12-07");
+  assert.equal(s.metrics.delayDays, 0);
+  assert.equal(s.metrics.doneCount, 2);
+  assert.equal(Engine.hoursOf(state.log["2026-12-06"]), 4);
+});
+
+test("an extra session on time moves the plan one day earlier", () => {
+  const doneOnly = stateWith({ log: { "2026-12-05": { status: "done", sessionId: "s-2026-12-05" } } });
+  assert.equal(Engine.nextExtraSession(schedule(doneOnly), "2026-12-05").id, "s-2026-12-06");
+
+  const state = stateWith({ log: { "2026-12-05": { status: "done", sessionId: "s-2026-12-05", extra: { sessionId: "s-2026-12-06" } } } });
+  const s = schedule(state, "2026-12-06");
+  assert.equal(slotOn(s, "2026-12-06").session.id, "s-2026-12-07");
+  assert.equal(s.metrics.delayDays, -1);
+  assert.equal(s.metrics.phases[3].slipDays, -1);
+});
+
+test("tests of an extra session are listed on the day it was taken", () => {
+  const state = stateWith({ log: { "2026-12-11": { status: "done", sessionId: "s-2026-12-11", extra: { sessionId: "s-2026-12-12" } } } });
+  const s = schedule(state, "2026-12-11");
+  const quiz = Engine.listTests(PLAN, s, state).find(t => t.key === "s-2026-12-12#0");
+  assert.equal(quiz.slot.date, "2026-12-11");
+  assert.equal(quiz.session.id, "s-2026-12-12");
+});

@@ -111,8 +111,8 @@ const PLAN = {
     { date: "2026-12-26", week: "4", phase: 1, topic: "p1-protocols", kind: "test", title: "Quiz 4", tasks: ["Quiz 4: protocolos, genéricos y pregunta 14", "Repasar los errores"], tests: [{ type: "quiz", label: "Quiz 4" }] },
     { date: "2026-12-27", week: "4", phase: 1, topic: "p1-protocols", kind: "sunday", title: "Guldr y repaso semanal", tasks: ["Guldr (1 h)", "Repaso semanal en registro.md"] },
 
-    { date: "2026-12-28", week: "Ligera", phase: 1, topic: "p1-collections", kind: "study", title: "Colecciones", tasks: ["Banco: preguntas que fallaste en el Examen A", "Capítulo Collection Types y la complejidad de cada operación", "Entrevistas: Valid Sudoku"] },
-    { date: "2026-12-29", week: "Ligera", phase: 1, topic: "p1-collections", kind: "study", title: "Errores y Codable con Decimal", tasks: ["Banco: repaso de errores del examen", "throws, typed throws y Result; Codable con Decimal", "Entrevistas: Longest Consecutive Sequence"] },
+    { date: "2026-12-28", week: "Ligera", phase: 1, topic: "p1-collections", kind: "study", title: "Colecciones", tasks: ["Banco: preguntas que fallaste en los quizzes 2 a 4", "Capítulo Collection Types y la complejidad de cada operación", "Entrevistas: Valid Sudoku"] },
+    { date: "2026-12-29", week: "Ligera", phase: 1, topic: "p1-collections", kind: "study", title: "Errores y Codable con Decimal", tasks: ["Banco: repaso de errores de los quizzes", "throws, typed throws y Result; Codable con Decimal", "Entrevistas: Longest Consecutive Sequence"] },
     { date: "2026-12-30", week: "Ligera", phase: 1, topic: "p1-collections", kind: "study", title: "EF SET e historia STAR 3", tasks: ["EF SET (unos 50 minutos)", "Borrador de la historia STAR 3"] },
     { date: "2026-12-31", week: "Ligera", phase: 1, topic: "p1-collections", kind: "minimum", title: "Mínimo de fin de año", tasks: ["30 minutos de banco o descanso"] },
     { date: "2027-01-02", week: "Ligera", phase: 1, topic: "p1-collections", kind: "test", title: "Quiz ligero", tasks: ["Quiz: colecciones, errores y Codable"], tests: [{ type: "quiz", label: "Quiz ligero" }] },

@@ -2,7 +2,7 @@
 
 My public lab on the way from iOS Developer to **Senior iOS Engineer (AI/ML)**.
 
-I'm Mauro Argumedo, an iOS developer at Devsu working on a fintech banking app with 18,000+ active users. This repo tracks a one-year plan (November 2026 to November 2027): Swift at a senior level first, then on-device ML, LLM features and mobile system design.
+I'm Mauro Argumedo, an iOS developer at Devsu working on a fintech banking app with 18,000+ active users. This repo tracks a one-year plan (November 2026 to December 2027): Swift at a senior level first, then on-device ML, LLM features and mobile system design.
 
 Every exercise here is written by hand. AI only reviews.
 
@@ -10,10 +10,10 @@ Every exercise here is written by hand. AI only reviews.
 
 | Phase | Dates | Focus |
 | --- | --- | --- |
-| 1 | Nov 19, 2026 – Feb 28, 2027 | Senior-level Swift: memory, generics, concurrency, SwiftUI internals, architecture, testing |
-| 2 | Mar 1 – May 30, 2027 | On-device ML (Create ML, Foundation Models, Vision, Core AI) and mobile system design |
-| 3 | May 31 – Aug 29, 2027 | LLM features via API, a small backend, evals in CI |
-| 4 | Aug 30 – Nov 28, 2027 | AI/ML specialization: MLX, quantization, fine-tuning, an open source package |
+| 1 | Nov 19, 2026 – Mar 7, 2027 | Senior-level Swift: memory, generics, concurrency, SwiftUI internals, architecture, testing |
+| 2 | Mar 8 – Jun 6, 2027 | On-device ML (Create ML, Foundation Models, Vision, Core AI) and mobile system design |
+| 3 | Jun 7 – Sep 5, 2027 | LLM features via API, a small backend, evals in CI |
+| 4 | Sep 6 – Dec 5, 2027 | AI/ML specialization: MLX, quantization, fine-tuning, an open source package |
 
 Progress is measured with weekly quizzes and mock interviews. Scores are logged in [registro.md](registro.md).
 

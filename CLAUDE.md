@@ -4,7 +4,7 @@ Context for Claude Code sessions in this repo.
 
 ## Who and why
 
-Mauro Argumedo, iOS developer (about 5 years, fintech banking app at Devsu). This repo is his public lab for a one-year plan to become a Senior iOS Engineer (AI/ML). Phase 1 (until Feb 28, 2027) is senior-level Swift. Baseline mock interview on Nov 19, 2026: 3.4/10. Target: 8/10 by Feb 28, 2027.
+Mauro Argumedo, iOS developer (about 5 years, fintech banking app at Devsu). This repo is his public lab for a one-year plan to become a Senior iOS Engineer (AI/ML). Phase 1 (until Mar 7, 2027) is senior-level Swift. Baseline mock interview on Nov 19, 2026: 3.4/10. Target: 8/10 by Mar 7, 2027. The plan was restarted on Dec 7, 2026, with every date moved one week later.
 
 ## Your role here: reviewer, not author
 
